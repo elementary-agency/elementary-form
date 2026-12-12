@@ -2,10 +2,10 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "elementary/form",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"title": "Elementary Form",
 	"category": "design",
-	"description": "Visual FSE form styler for Contact Form 7 with full Font Library typography, multi-origin color palettes, and complete submit button control.",
+	"description": "Visual FSE form styler for Contact Form 7 with full Font Library typography, responsive container widths, shadows, and complete submit button control.",
 	"keywords": [
 		"form",
 		"contact form 7",
@@ -64,7 +64,31 @@
 			"type": "number",
 			"default": 0
 		},
+		"widthDesktop": {
+			"type": "number",
+			"default": 100
+		},
+		"widthTablet": {
+			"type": "number",
+			"default": 100
+		},
+		"widthMobile": {
+			"type": "number",
+			"default": 100
+		},
 		"formColumns": {
+			"type": "string",
+			"default": ""
+		},
+		"columnsDesktop": {
+			"type": "string",
+			"default": "1"
+		},
+		"columnsTablet": {
+			"type": "string",
+			"default": "1"
+		},
+		"columnsMobile": {
 			"type": "string",
 			"default": "1"
 		},
@@ -75,6 +99,26 @@
 		"columnGap": {
 			"type": "number",
 			"default": -1
+		},
+		"captchaTopSpacing": {
+			"type": "number",
+			"default": -1
+		},
+		"boxHoverBorderColor": {
+			"type": "string",
+			"default": ""
+		},
+		"boxShadow": {
+			"type": "string",
+			"default": "none"
+		},
+		"boxHoverShadow": {
+			"type": "string",
+			"default": "none"
+		},
+		"boxShadowColor": {
+			"type": "string",
+			"default": ""
 		},
 		"labelFontFamily": {
 			"type": "string",
@@ -156,6 +200,14 @@
 			"type": "string",
 			"default": ""
 		},
+		"inputHoverBgColor": {
+			"type": "string",
+			"default": ""
+		},
+		"inputHoverBorderColor": {
+			"type": "string",
+			"default": ""
+		},
 		"inputBorderWidth": {
 			"type": "number",
 			"default": -1
@@ -171,6 +223,10 @@
 		"inputPaddingX": {
 			"type": "number",
 			"default": -1
+		},
+		"inputShadow": {
+			"type": "string",
+			"default": "none"
 		},
 		"inputFocusTextColor": {
 			"type": "string",
@@ -232,6 +288,10 @@
 			"type": "string",
 			"default": ""
 		},
+		"buttonTopSpacing": {
+			"type": "number",
+			"default": -1
+		},
 		"buttonWidthMode": {
 			"type": "string",
 			"default": "auto"
@@ -283,6 +343,22 @@
 		"buttonPaddingX": {
 			"type": "number",
 			"default": -1
+		},
+		"buttonShadow": {
+			"type": "string",
+			"default": "none"
+		},
+		"buttonHoverShadow": {
+			"type": "string",
+			"default": "none"
+		},
+		"buttonShadowColor": {
+			"type": "string",
+			"default": ""
+		},
+		"buttonHoverLift": {
+			"type": "boolean",
+			"default": false
 		},
 		"noticeFontFamily": {
 			"type": "string",

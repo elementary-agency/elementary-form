@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Elementary Form – Visual Form Styler for FSE
  * Plugin URI:        https://github.com/elementary-agency/elementary-form
- * Description:       Lightweight, FSE-native visual form styler block for Contact Form 7 with full Font Library typography, multi-origin theme palettes, and complete submit button control.
- * Version:           1.0.0
+ * Description:       Lightweight, FSE-native visual form styler block for Contact Form 7 with full Font Library typography, responsive container widths, shadows, and complete submit button control.
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Elementary Agency
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'ELEMENTARY_FORM_VERSION' ) ) {
-	define( 'ELEMENTARY_FORM_VERSION', '1.0.0' );
+	define( 'ELEMENTARY_FORM_VERSION', '1.1.0' );
 }
 
 if ( ! function_exists( 'elementary_form_is_cf7_active' ) ) {
@@ -78,9 +78,6 @@ if ( ! function_exists( 'elementary_form_sanitize_enum' ) ) {
 if ( ! function_exists( 'elementary_form_sanitize_css_color' ) ) {
 	/**
 	 * Strictly validates CSS color values for inline custom properties.
-	 *
-	 * Supports 3/6-digit hex, 4/8-digit alpha hex, rgb/rgba, hsl/hsla,
-	 * safe keywords (transparent, currentColor, inherit), and FSE CSS variables.
 	 *
 	 * @param mixed  $color    Raw color input.
 	 * @param string $fallback Fallback string when invalid or empty.
@@ -148,7 +145,7 @@ if ( ! function_exists( 'elementary_form_sanitize_font_family' ) ) {
 	 * Validates FSE font-family presets and safe system font stacks without quotes.
 	 *
 	 * @param mixed $value Raw font-family value.
-	 * @return string Validated CSS font-family value or empty string.
+	 * @return string
 	 */
 	function elementary_form_sanitize_font_family( $value ): string {
 		if ( ! is_string( $value ) ) {
@@ -164,12 +161,10 @@ if ( ! function_exists( 'elementary_form_sanitize_font_family' ) ) {
 			return 'inherit';
 		}
 
-		// Allow WordPress FSE Font Library & theme.json preset variables.
 		if ( preg_match( '/^var\(\s*(--wp--preset--font-family--[a-zA-Z0-9_-]+)\s*\)$/', $trimmed, $matches ) ) {
 			return 'var(' . $matches[1] . ')';
 		}
 
-		// Strip quotes from raw font stacks (e.g. from wp_get_global_styles) and validate clean identifiers.
 		$unquoted = str_replace( array( '"', "'" ), '', $trimmed );
 		$unquoted = preg_replace( '/\s+/', ' ', trim( $unquoted ) );
 
@@ -280,12 +275,61 @@ if ( ! function_exists( 'elementary_form_sanitize_letter_spacing' ) ) {
 	}
 }
 
+if ( ! function_exists( 'elementary_form_resolve_shadow_preset' ) ) {
+	/**
+	 * Maps a strict shadow preset key to a safe CSS box-shadow value.
+	 *
+	 * @param mixed  $preset Preset slug.
+	 * @param string $target Target context ('box', 'input', 'button').
+	 * @return string Safe CSS box-shadow declaration or empty string.
+	 */
+	function elementary_form_resolve_shadow_preset( $preset, string $target ): string {
+		if ( ! is_string( $preset ) ) {
+			return '';
+		}
+
+		$key = trim( $preset );
+		if ( '' === $key || 'none' === $key ) {
+			return '';
+		}
+
+		if ( 'box' === $target ) {
+			$map = array(
+				'sm'   => '0 2px 10px -1px var(--ef-box-shadow-color, rgba(15, 23, 42, 0.07))',
+				'md'   => '0 10px 28px -4px var(--ef-box-shadow-color, rgba(15, 23, 42, 0.11))',
+				'lg'   => '0 20px 42px -8px var(--ef-box-shadow-color, rgba(15, 23, 42, 0.16))',
+				'xl'   => '0 28px 60px -12px var(--ef-box-shadow-color, rgba(15, 23, 42, 0.22))',
+				'glow' => '0 0 28px 0 var(--ef-box-shadow-color, rgba(99, 102, 241, 0.24))',
+			);
+			return $map[ $key ] ?? '';
+		}
+
+		if ( 'input' === $target ) {
+			$map = array(
+				'inset' => 'inset 0 1px 3px rgba(15, 23, 42, 0.08)',
+				'sm'    => '0 1px 4px rgba(15, 23, 42, 0.06)',
+				'md'    => '0 4px 12px rgba(15, 23, 42, 0.09)',
+			);
+			return $map[ $key ] ?? '';
+		}
+
+		if ( 'button' === $target ) {
+			$map = array(
+				'sm'   => '0 2px 8px -1px var(--ef-btn-shadow-color, rgba(15, 23, 42, 0.16))',
+				'md'   => '0 8px 20px -3px var(--ef-btn-shadow-color, rgba(15, 23, 42, 0.22))',
+				'lg'   => '0 14px 30px -4px var(--ef-btn-shadow-color, rgba(15, 23, 42, 0.28))',
+				'glow' => '0 6px 24px -2px var(--ef-btn-shadow-color, rgba(99, 102, 241, 0.42))',
+			);
+			return $map[ $key ] ?? '';
+		}
+
+		return '';
+	}
+}
+
 if ( ! function_exists( 'elementary_form_get_site_font_family' ) ) {
 	/**
 	 * Retrieves the active FSE site body font-family from Global Styles if defined.
-	 *
-	 * Used to isolate nested inputs and notices inside Contact Form 7 <label> tags
-	 * so decorative label fonts never leak into input text when input font is default.
 	 *
 	 * @return string
 	 */
@@ -319,11 +363,83 @@ if ( ! function_exists( 'elementary_form_build_wrapper_context' ) ) {
 			$declarations['--ef-site-ff'] = $site_font;
 		}
 
-		$columns = isset( $attributes['formColumns'] ) ? elementary_form_sanitize_enum( $attributes['formColumns'], array( '1', '2' ), '1' ) : '1';
-		if ( '2' === $columns ) {
-			$classes[] = 'ef-cols-2';
+		// Responsive Percentage Container Width (D / T / M, default 100%).
+		$w_desktop = elementary_form_clamp_optional_int( $attributes['widthDesktop'] ?? 100, 20, 100 ) ?? 100;
+		$w_tablet  = elementary_form_clamp_optional_int( $attributes['widthTablet'] ?? 100, 20, 100 ) ?? 100;
+		$w_mobile  = elementary_form_clamp_optional_int( $attributes['widthMobile'] ?? 100, 20, 100 ) ?? 100;
+
+		if ( $w_desktop < 100 || $w_tablet < 100 || $w_mobile < 100 ) {
+			$classes[]                     = 'ef-has-custom-width';
+			$declarations['--ef-w-scale-d'] = rtrim( rtrim( number_format( $w_desktop / 100, 2, '.', '' ), '0' ), '.' );
+			$declarations['--ef-w-scale-t'] = rtrim( rtrim( number_format( $w_tablet / 100, 2, '.', '' ), '0' ), '.' );
+			$declarations['--ef-w-scale-m'] = rtrim( rtrim( number_format( $w_mobile / 100, 2, '.', '' ), '0' ), '.' );
 		}
 
+		// Per-device Multi-Column Grid (with backwards compatibility for v1.0 formColumns).
+		$legacy_cols = isset( $attributes['formColumns'] )
+			? elementary_form_sanitize_enum( $attributes['formColumns'], array( '1', '2' ), '' )
+			: '';
+
+		$cols_d = isset( $attributes['columnsDesktop'] )
+			? elementary_form_sanitize_enum( $attributes['columnsDesktop'], array( '1', '2' ), '1' )
+			: '1';
+		$cols_t = isset( $attributes['columnsTablet'] )
+			? elementary_form_sanitize_enum( $attributes['columnsTablet'], array( '1', '2' ), '1' )
+			: '1';
+		$cols_m = isset( $attributes['columnsMobile'] )
+			? elementary_form_sanitize_enum( $attributes['columnsMobile'], array( '1', '2' ), '1' )
+			: '1';
+
+		if ( '2' === $legacy_cols && '1' === $cols_d && '1' === $cols_t ) {
+			$cols_d = '2';
+			$cols_t = '2';
+		}
+
+		if ( '2' === $cols_d ) {
+			$classes[] = 'ef-cols-d-2';
+		}
+		if ( '2' === $cols_t ) {
+			$classes[] = 'ef-cols-t-2';
+		}
+		if ( '2' === $cols_m ) {
+			$classes[] = 'ef-cols-m-2';
+		}
+
+		// Container Outer Hover Border & Box Shadows.
+		if ( isset( $attributes['boxHoverBorderColor'] ) ) {
+			$box_hover_border = elementary_form_sanitize_css_color( $attributes['boxHoverBorderColor'], '' );
+			if ( '' !== $box_hover_border ) {
+				$classes[]                         = 'ef-has-box-hover-border';
+				$declarations['--ef-box-hover-border'] = $box_hover_border;
+			}
+		}
+
+		if ( isset( $attributes['boxShadowColor'] ) ) {
+			$box_shadow_color = elementary_form_sanitize_css_color( $attributes['boxShadowColor'], '' );
+			if ( '' !== $box_shadow_color ) {
+				$declarations['--ef-box-shadow-color'] = $box_shadow_color;
+			}
+		}
+
+		$box_shadow_val = elementary_form_resolve_shadow_preset( $attributes['boxShadow'] ?? 'none', 'box' );
+		if ( '' !== $box_shadow_val ) {
+			$classes[]                       = 'ef-has-box-shadow';
+			$declarations['--ef-box-shadow'] = $box_shadow_val;
+		}
+
+		$box_hover_shadow_val = elementary_form_resolve_shadow_preset( $attributes['boxHoverShadow'] ?? 'none', 'box' );
+		if ( '' !== $box_hover_shadow_val ) {
+			$classes[]                             = 'ef-has-box-hover-shadow';
+			$declarations['--ef-box-hover-shadow'] = $box_hover_shadow_val;
+		}
+
+		// Input Shadow.
+		$input_shadow_val = elementary_form_resolve_shadow_preset( $attributes['inputShadow'] ?? 'none', 'input' );
+		if ( '' !== $input_shadow_val ) {
+			$declarations['--ef-input-shadow'] = $input_shadow_val;
+		}
+
+		// Submit Button Width, Alignment, Shadows & Hover Lift.
 		$btn_width_mode = isset( $attributes['buttonWidthMode'] )
 			? elementary_form_sanitize_enum( $attributes['buttonWidthMode'], array( 'auto', 'full', 'custom' ), 'auto' )
 			: 'auto';
@@ -343,6 +459,41 @@ if ( ! function_exists( 'elementary_form_build_wrapper_context' ) ) {
 			: 'left';
 		$classes[] = 'ef-btn-align-' . $btn_align;
 
+		if ( isset( $attributes['buttonShadowColor'] ) ) {
+			$btn_shadow_color = elementary_form_sanitize_css_color( $attributes['buttonShadowColor'], '' );
+			if ( '' !== $btn_shadow_color ) {
+				$declarations['--ef-btn-shadow-color'] = $btn_shadow_color;
+			}
+		}
+
+		$btn_shadow_val = elementary_form_resolve_shadow_preset( $attributes['buttonShadow'] ?? 'none', 'button' );
+		if ( '' !== $btn_shadow_val ) {
+			$declarations['--ef-btn-shadow'] = $btn_shadow_val;
+		}
+
+		$btn_hover_shadow_val = elementary_form_resolve_shadow_preset( $attributes['buttonHoverShadow'] ?? 'none', 'button' );
+		if ( '' !== $btn_hover_shadow_val ) {
+			$declarations['--ef-btn-hover-shadow'] = $btn_hover_shadow_val;
+		}
+
+		if ( ! empty( $attributes['buttonHoverLift'] ) ) {
+			$classes[] = 'ef-btn-hover-lift';
+		}
+
+		// Captcha & Submit Button Dedicated Top Spacing.
+		$captcha_mt = elementary_form_clamp_optional_int( $attributes['captchaTopSpacing'] ?? -1, 0, 64 );
+		if ( null !== $captcha_mt ) {
+			$classes[]                       = 'ef-has-captcha-mt';
+			$declarations['--ef-captcha-mt'] = $captcha_mt . 'px';
+		}
+
+		$btn_mt = elementary_form_clamp_optional_int( $attributes['buttonTopSpacing'] ?? -1, 0, 64 );
+		if ( null !== $btn_mt ) {
+			$classes[]                   = 'ef-has-btn-mt';
+			$declarations['--ef-btn-mt'] = $btn_mt . 'px';
+		}
+
+		// Typography: Font Families.
 		$font_family_map = array(
 			'labelFontFamily'  => '--ef-label-ff',
 			'inputFontFamily'  => '--ef-input-ff',
@@ -358,6 +509,7 @@ if ( ! function_exists( 'elementary_form_build_wrapper_context' ) ) {
 			}
 		}
 
+		// Typography: Font Sizes.
 		$font_size_map = array(
 			'labelFontSize'      => '--ef-label-fs',
 			'inputFontSize'      => '--ef-input-fs',
@@ -374,6 +526,7 @@ if ( ! function_exists( 'elementary_form_build_wrapper_context' ) ) {
 			}
 		}
 
+		// Typography: Weights, Styles, Line Heights, Letter Spacings, Transforms.
 		$allowed_weights = array( '100', '200', '300', '400', '500', '600', '700', '800', '900' );
 		$font_weight_map = array(
 			'labelFontWeight'  => '--ef-label-fw',
@@ -447,12 +600,15 @@ if ( ! function_exists( 'elementary_form_build_wrapper_context' ) ) {
 			}
 		}
 
+		// Colors (including new Input Hover Bg & Input Hover Border).
 		$color_map = array(
 			'labelColor'             => '--ef-label-color',
 			'inputTextColor'         => '--ef-input-color',
 			'inputPlaceholderColor'  => '--ef-placeholder-color',
 			'inputBgColor'           => '--ef-input-bg',
 			'inputBorderColor'       => '--ef-input-border-color',
+			'inputHoverBgColor'      => '--ef-input-hover-bg',
+			'inputHoverBorderColor'  => '--ef-input-hover-border',
 			'inputFocusTextColor'    => '--ef-focus-color',
 			'inputFocusBgColor'      => '--ef-focus-bg',
 			'inputFocusBorderColor'  => '--ef-focus-border-color',
@@ -483,6 +639,7 @@ if ( ! function_exists( 'elementary_form_build_wrapper_context' ) ) {
 			}
 		}
 
+		// Pixel Dimensions.
 		$px_map = array(
 			'fieldGap'            => array( '--ef-field-gap', 0, 80 ),
 			'columnGap'           => array( '--ef-col-gap', 0, 80 ),

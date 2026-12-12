@@ -1,6 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useEffect, useMemo, useCallback } from '@wordpress/element';
-import { useSelect } from '@wordpress/data';
+import { useSelect, dispatch as wpDispatch } from '@wordpress/data';
 import apiFetch from '@wordpress/api-fetch';
 import {
 	useBlockProps,
@@ -14,6 +14,7 @@ const {
 	SelectControl,
 	RangeControl,
 	TextControl,
+	ToggleControl,
 	Button,
 	Dropdown,
 	ColorIndicator,
@@ -64,6 +65,30 @@ const TEXT_TRANSFORM_OPTIONS = [
 	{ label: __( 'Capitalize', 'elementary-form' ), value: 'capitalize' },
 ];
 
+const BOX_SHADOW_OPTIONS = [
+	{ label: __( 'None', 'elementary-form' ), value: 'none' },
+	{ label: __( 'Small (SM)', 'elementary-form' ), value: 'sm' },
+	{ label: __( 'Medium (MD)', 'elementary-form' ), value: 'md' },
+	{ label: __( 'Large (LG)', 'elementary-form' ), value: 'lg' },
+	{ label: __( 'Extra Large (XL)', 'elementary-form' ), value: 'xl' },
+	{ label: __( 'Soft Glow', 'elementary-form' ), value: 'glow' },
+];
+
+const INPUT_SHADOW_OPTIONS = [
+	{ label: __( 'None', 'elementary-form' ), value: 'none' },
+	{ label: __( 'Inner Subtle (Inset)', 'elementary-form' ), value: 'inset' },
+	{ label: __( 'Small (SM)', 'elementary-form' ), value: 'sm' },
+	{ label: __( 'Medium (MD)', 'elementary-form' ), value: 'md' },
+];
+
+const BUTTON_SHADOW_OPTIONS = [
+	{ label: __( 'None', 'elementary-form' ), value: 'none' },
+	{ label: __( 'Small (SM)', 'elementary-form' ), value: 'sm' },
+	{ label: __( 'Medium (MD)', 'elementary-form' ), value: 'md' },
+	{ label: __( 'Large (LG)', 'elementary-form' ), value: 'lg' },
+	{ label: __( 'Accent Glow', 'elementary-form' ), value: 'glow' },
+];
+
 const SYSTEM_FONT_OPTIONS = [
 	{
 		label: __( 'System Sans-Serif', 'elementary-form' ),
@@ -93,6 +118,44 @@ const WP_DEFAULT_COLORS = [
 	{ name: __( 'Vivid cyan blue', 'elementary-form' ), color: '#0693e3' },
 	{ name: __( 'Vivid purple', 'elementary-form' ), color: '#9b51e0' },
 ];
+
+function resolveShadowPreset( preset, target ) {
+	if ( ! preset || preset === 'none' ) {
+		return '';
+	}
+
+	if ( target === 'box' ) {
+		const map = {
+			sm: '0 2px 10px -1px var(--ef-box-shadow-color, rgba(15, 23, 42, 0.07))',
+			md: '0 10px 28px -4px var(--ef-box-shadow-color, rgba(15, 23, 42, 0.11))',
+			lg: '0 20px 42px -8px var(--ef-box-shadow-color, rgba(15, 23, 42, 0.16))',
+			xl: '0 28px 60px -12px var(--ef-box-shadow-color, rgba(15, 23, 42, 0.22))',
+			glow: '0 0 28px 0 var(--ef-box-shadow-color, rgba(99, 102, 241, 0.24))',
+		};
+		return map[ preset ] || '';
+	}
+
+	if ( target === 'input' ) {
+		const map = {
+			inset: 'inset 0 1px 3px rgba(15, 23, 42, 0.08)',
+			sm: '0 1px 4px rgba(15, 23, 42, 0.06)',
+			md: '0 4px 12px rgba(15, 23, 42, 0.09)',
+		};
+		return map[ preset ] || '';
+	}
+
+	if ( target === 'button' ) {
+		const map = {
+			sm: '0 2px 8px -1px var(--ef-btn-shadow-color, rgba(15, 23, 42, 0.16))',
+			md: '0 8px 20px -3px var(--ef-btn-shadow-color, rgba(15, 23, 42, 0.22))',
+			lg: '0 14px 30px -4px var(--ef-btn-shadow-color, rgba(15, 23, 42, 0.28))',
+			glow: '0 6px 24px -2px var(--ef-btn-shadow-color, rgba(99, 102, 241, 0.42))',
+		};
+		return map[ preset ] || '';
+	}
+
+	return '';
+}
 
 function normalizeColorList( list ) {
 	if ( ! Array.isArray( list ) ) {
@@ -244,16 +307,130 @@ function extractFontFamilyOptions( settings ) {
 	return options;
 }
 
-function buildEditorWrapperContext( attributes, siteFontFamily ) {
-	const classes = [ 'ef-wrapper' ];
+function resolveEffectiveColumns( attributes ) {
+	const legacy = attributes.formColumns === '2';
+	let d = attributes.columnsDesktop === '2' ? '2' : '1';
+	let t = attributes.columnsTablet === '2' ? '2' : '1';
+	const m = attributes.columnsMobile === '2' ? '2' : '1';
+
+	if ( legacy && d === '1' && t === '1' ) {
+		d = '2';
+		t = '2';
+	}
+
+	return { Desktop: d, Tablet: t, Mobile: m };
+}
+
+function buildEditorWrapperContext(
+	attributes,
+	siteFontFamily,
+	activeDevice
+) {
+	const classes = [ 'ef-wrapper', 'ef-editor-root' ];
 	const style = {};
 
 	if ( siteFontFamily ) {
 		style[ '--ef-site-ff' ] = siteFontFamily;
 	}
 
-	if ( attributes.formColumns === '2' ) {
-		classes.push( 'ef-cols-2' );
+	const widthMap = {
+		Desktop:
+			typeof attributes.widthDesktop === 'number'
+				? attributes.widthDesktop
+				: 100,
+		Tablet:
+			typeof attributes.widthTablet === 'number'
+				? attributes.widthTablet
+				: 100,
+		Mobile:
+			typeof attributes.widthMobile === 'number'
+				? attributes.widthMobile
+				: 100,
+	};
+	const activeWidth = Math.max(
+		20,
+		Math.min( 100, widthMap[ activeDevice ] ?? 100 )
+	);
+
+	if ( activeWidth < 100 ) {
+		classes.push( 'ef-has-custom-width' );
+		style[ '--ef-w-scale-editor' ] = String(
+			Number( ( activeWidth / 100 ).toFixed( 2 ) )
+		);
+	}
+
+	const effectiveCols = resolveEffectiveColumns( attributes );
+	if ( effectiveCols[ activeDevice ] === '2' ) {
+		classes.push( 'ef-editor-cols-2' );
+	}
+
+	if (
+		typeof attributes.boxHoverBorderColor === 'string' &&
+		attributes.boxHoverBorderColor.trim() !== '' &&
+		! /[;{}<>\\]/.test( attributes.boxHoverBorderColor )
+	) {
+		classes.push( 'ef-has-box-hover-border' );
+		style[ '--ef-box-hover-border' ] =
+			attributes.boxHoverBorderColor.trim();
+	}
+
+	const boxShadowVal = resolveShadowPreset( attributes.boxShadow, 'box' );
+	if ( boxShadowVal ) {
+		classes.push( 'ef-has-box-shadow' );
+		style[ '--ef-box-shadow' ] = boxShadowVal;
+	}
+
+	const boxHoverShadowVal = resolveShadowPreset(
+		attributes.boxHoverShadow,
+		'box'
+	);
+	if ( boxHoverShadowVal ) {
+		classes.push( 'ef-has-box-hover-shadow' );
+		style[ '--ef-box-hover-shadow' ] = boxHoverShadowVal;
+	}
+
+	const inputShadowVal = resolveShadowPreset(
+		attributes.inputShadow,
+		'input'
+	);
+	if ( inputShadowVal ) {
+		style[ '--ef-input-shadow' ] = inputShadowVal;
+	}
+
+	const btnShadowVal = resolveShadowPreset(
+		attributes.buttonShadow,
+		'button'
+	);
+	if ( btnShadowVal ) {
+		style[ '--ef-btn-shadow' ] = btnShadowVal;
+	}
+
+	const btnHoverShadowVal = resolveShadowPreset(
+		attributes.buttonHoverShadow,
+		'button'
+	);
+	if ( btnHoverShadowVal ) {
+		style[ '--ef-btn-hover-shadow' ] = btnHoverShadowVal;
+	}
+
+	if ( attributes.buttonHoverLift ) {
+		classes.push( 'ef-btn-hover-lift' );
+	}
+
+	if (
+		typeof attributes.captchaTopSpacing === 'number' &&
+		attributes.captchaTopSpacing >= 0
+	) {
+		classes.push( 'ef-has-captcha-mt' );
+		style[ '--ef-captcha-mt' ] = `${ attributes.captchaTopSpacing }px`;
+	}
+
+	if (
+		typeof attributes.buttonTopSpacing === 'number' &&
+		attributes.buttonTopSpacing >= 0
+	) {
+		classes.push( 'ef-has-btn-mt' );
+		style[ '--ef-btn-mt' ] = `${ attributes.buttonTopSpacing }px`;
 	}
 
 	const widthMode = attributes.buttonWidthMode || 'auto';
@@ -277,6 +454,7 @@ function buildEditorWrapperContext( attributes, siteFontFamily ) {
 	classes.push( `ef-btn-align-${ btnAlign }` );
 
 	const stringVarMap = {
+		boxShadowColor: '--ef-box-shadow-color',
 		labelFontFamily: '--ef-label-ff',
 		labelFontSize: '--ef-label-fs',
 		labelFontWeight: '--ef-label-fw',
@@ -296,6 +474,8 @@ function buildEditorWrapperContext( attributes, siteFontFamily ) {
 		inputPlaceholderColor: '--ef-placeholder-color',
 		inputBgColor: '--ef-input-bg',
 		inputBorderColor: '--ef-input-border-color',
+		inputHoverBgColor: '--ef-input-hover-bg',
+		inputHoverBorderColor: '--ef-input-hover-border',
 		inputFocusTextColor: '--ef-focus-color',
 		inputFocusBgColor: '--ef-focus-bg',
 		inputFocusBorderColor: '--ef-focus-border-color',
@@ -315,6 +495,7 @@ function buildEditorWrapperContext( attributes, siteFontFamily ) {
 		buttonHoverTextColor: '--ef-btn-hover-color',
 		buttonHoverBgColor: '--ef-btn-hover-bg',
 		buttonHoverBorderColor: '--ef-btn-hover-border-color',
+		buttonShadowColor: '--ef-btn-shadow-color',
 		noticeFontFamily: '--ef-notice-ff',
 		fieldErrorFontSize: '--ef-tip-fs',
 		fieldErrorColor: '--ef-tip-color',
@@ -333,10 +514,10 @@ function buildEditorWrapperContext( attributes, siteFontFamily ) {
 		if ( typeof raw === 'string' && raw.trim() !== '' ) {
 			const trimmed = raw.trim();
 			if ( ! /[;{}<>\\]/.test( trimmed ) ) {
-				style[ cssVar ] = /^\d+(\.\d+)?$/.test( trimmed ) &&
-					cssVar.endsWith( '-fs' )
-					? `${ trimmed }px`
-					: trimmed;
+				style[ cssVar ] =
+					/^\d+(\.\d+)?$/.test( trimmed ) && cssVar.endsWith( '-fs' )
+						? `${ trimmed }px`
+						: trimmed;
 			}
 		}
 	} );
@@ -387,6 +568,48 @@ function buildSimulatedPreviewHtml( rawHtml, previewState ) {
 	}
 
 	formEl.setAttribute( 'action', '#' );
+
+	// Render 1:1 65px Cloudflare Turnstile placeholder box in editor canvas
+	const turnstileNodes = formEl.querySelectorAll(
+		'.cf7-cf-turnstile, .wpcf7-turnstile, .cf-turnstile'
+	);
+	turnstileNodes.forEach( ( node ) => {
+		if (
+			node.parentElement &&
+			node.parentElement.closest(
+				'.cf7-cf-turnstile, .wpcf7-turnstile, .cf-turnstile'
+			)
+		) {
+			return;
+		}
+		if ( ! node.querySelector( '.ef-turnstile-preview' ) ) {
+			const widget = doc.createElement( 'div' );
+			widget.className = 'ef-turnstile-preview';
+
+			const left = doc.createElement( 'span' );
+			left.className = 'ef-turnstile-preview__left';
+
+			const check = doc.createElement( 'span' );
+			check.className = 'ef-turnstile-preview__check';
+			check.textContent = '✓';
+
+			const label = doc.createElement( 'span' );
+			label.textContent = __( 'Success!', 'elementary-form' );
+
+			left.appendChild( check );
+			left.appendChild( label );
+
+			const brand = doc.createElement( 'span' );
+			brand.className = 'ef-turnstile-preview__brand';
+			brand.textContent = 'Cloudflare';
+
+			widget.appendChild( left );
+			widget.appendChild( brand );
+
+			node.innerHTML = '';
+			node.appendChild( widget );
+		}
+	} );
 
 	if ( previewState === 'normal' ) {
 		return doc.body.innerHTML;
@@ -447,6 +670,88 @@ function buildSimulatedPreviewHtml( rawHtml, previewState ) {
 	}
 
 	return doc.body.innerHTML;
+}
+
+function syncEditorDevice( nextDevice, setLocalDevice ) {
+	setLocalDevice( nextDevice );
+	try {
+		const editorDispatch = wpDispatch( 'core/editor' );
+		if (
+			editorDispatch &&
+			typeof editorDispatch.setDeviceType === 'function'
+		) {
+			editorDispatch.setDeviceType( nextDevice );
+			return;
+		}
+		const siteDispatch = wpDispatch( 'core/edit-site' );
+		if (
+			siteDispatch &&
+			typeof siteDispatch.__experimentalSetPreviewDeviceType ===
+				'function'
+		) {
+			siteDispatch.__experimentalSetPreviewDeviceType( nextDevice );
+			return;
+		}
+		const postDispatch = wpDispatch( 'core/edit-post' );
+		if (
+			postDispatch &&
+			typeof postDispatch.__experimentalSetPreviewDeviceType ===
+				'function'
+		) {
+			postDispatch.__experimentalSetPreviewDeviceType( nextDevice );
+		}
+	} catch ( e ) {
+		// Ignore store dispatch errors in standalone block previews.
+	}
+}
+
+function DeviceHeader( { label, activeDevice, onSelectDevice } ) {
+	const devices = [
+		{
+			key: 'Desktop',
+			short: 'D',
+			title: __( 'Desktop (1025px+)', 'elementary-form' ),
+		},
+		{
+			key: 'Tablet',
+			short: 'T',
+			title: __( 'Tablet (768–1024px)', 'elementary-form' ),
+		},
+		{
+			key: 'Mobile',
+			short: 'M',
+			title: __( 'Mobile (0–767px)', 'elementary-form' ),
+		},
+	];
+
+	return (
+		<div className="ef-responsive-header">
+			<span className="ef-control-label">{ label }</span>
+			<div
+				className="ef-device-pills"
+				role="group"
+				aria-label={ __( 'Device breakpoint', 'elementary-form' ) }
+			>
+				{ devices.map( ( dev ) => {
+					const isActive = activeDevice === dev.key;
+					return (
+						<button
+							key={ dev.key }
+							type="button"
+							title={ dev.title }
+							aria-pressed={ isActive }
+							className={ `ef-device-pill${
+								isActive ? ' is-active' : ''
+							}` }
+							onClick={ () => onSelectDevice( dev.key ) }
+						>
+							{ dev.short }
+						</button>
+					);
+				} ) }
+			</div>
+		</div>
+	);
 }
 
 function SegmentedSwitch( { label, value, options, onChange } ) {
@@ -661,9 +966,16 @@ function TypographyControls( {
 export default function Edit( { attributes, setAttributes } ) {
 	const {
 		formId,
-		formColumns,
+		widthDesktop,
+		widthTablet,
+		widthMobile,
 		fieldGap,
 		columnGap,
+		captchaTopSpacing,
+		boxHoverBorderColor,
+		boxShadow,
+		boxHoverShadow,
+		boxShadowColor,
 		labelFontFamily,
 		labelFontSize,
 		labelFontWeight,
@@ -684,10 +996,13 @@ export default function Edit( { attributes, setAttributes } ) {
 		inputPlaceholderColor,
 		inputBgColor,
 		inputBorderColor,
+		inputHoverBgColor,
+		inputHoverBorderColor,
 		inputBorderWidth,
 		inputBorderRadius,
 		inputPaddingY,
 		inputPaddingX,
+		inputShadow,
 		inputFocusTextColor,
 		inputFocusBgColor,
 		inputFocusBorderColor,
@@ -703,6 +1018,7 @@ export default function Edit( { attributes, setAttributes } ) {
 		buttonLineHeight,
 		buttonLetterSpacing,
 		buttonTransform,
+		buttonTopSpacing,
 		buttonWidthMode,
 		buttonMinWidth,
 		buttonAlign,
@@ -716,6 +1032,10 @@ export default function Edit( { attributes, setAttributes } ) {
 		buttonBorderRadius,
 		buttonPaddingY,
 		buttonPaddingX,
+		buttonShadow,
+		buttonHoverShadow,
+		buttonShadowColor,
+		buttonHoverLift,
 		noticeFontFamily,
 		fieldErrorFontSize,
 		fieldErrorColor,
@@ -742,17 +1062,73 @@ export default function Edit( { attributes, setAttributes } ) {
 	const [ previewHtml, setPreviewHtml ] = useState( '' );
 	const [ previewLoading, setPreviewLoading ] = useState( false );
 	const [ previewState, setPreviewState ] = useState( 'normal' );
+	const [ localDevice, setLocalDevice ] = useState( 'Desktop' );
 	const [ inputColorTab, setInputColorTab ] = useState( 'normal' );
 	const [ buttonColorTab, setButtonColorTab ] = useState( 'normal' );
 	const [ noticeColorTab, setNoticeColorTab ] = useState( 'tips' );
 
-	const { colorPalettes, fontOptions } = useSelect( ( select ) => {
-		const editor = select( 'core/block-editor' );
-		const settings = editor?.getSettings ? editor.getSettings() : {};
-		return {
-			colorPalettes: extractColorPalettes( settings ),
-			fontOptions: extractFontFamilyOptions( settings ),
-		};
+	const { colorPalettes, fontOptions, storeDeviceType } = useSelect(
+		( select ) => {
+			const blockEditor = select( 'core/block-editor' );
+			const settings = blockEditor?.getSettings
+				? blockEditor.getSettings()
+				: {};
+
+			let detectedDevice = '';
+			const editorStore = select( 'core/editor' );
+			if (
+				editorStore &&
+				typeof editorStore.getDeviceType === 'function'
+			) {
+				detectedDevice = editorStore.getDeviceType();
+			} else {
+				const siteStore = select( 'core/edit-site' );
+				if (
+					siteStore &&
+					typeof siteStore.__experimentalGetPreviewDeviceType ===
+						'function'
+				) {
+					detectedDevice =
+						siteStore.__experimentalGetPreviewDeviceType();
+				} else {
+					const postStore = select( 'core/edit-post' );
+					if (
+						postStore &&
+						typeof postStore.__experimentalGetPreviewDeviceType ===
+							'function'
+					) {
+						detectedDevice =
+							postStore.__experimentalGetPreviewDeviceType();
+					}
+				}
+			}
+
+			return {
+				colorPalettes: extractColorPalettes( settings ),
+				fontOptions: extractFontFamilyOptions( settings ),
+				storeDeviceType: detectedDevice,
+			};
+		},
+		[]
+	);
+
+	useEffect( () => {
+		if (
+			[ 'Desktop', 'Tablet', 'Mobile' ].includes( storeDeviceType ) &&
+			storeDeviceType !== localDevice
+		) {
+			setLocalDevice( storeDeviceType );
+		}
+	}, [ storeDeviceType, localDevice ] );
+
+	const activeDevice = [ 'Desktop', 'Tablet', 'Mobile' ].includes(
+		storeDeviceType
+	)
+		? storeDeviceType
+		: localDevice;
+
+	const handleSelectDevice = useCallback( ( nextDev ) => {
+		syncEditorDevice( nextDev, setLocalDevice );
 	}, [] );
 
 	const fetchFormsList = useCallback( () => {
@@ -818,8 +1194,12 @@ export default function Edit( { attributes, setAttributes } ) {
 
 	const wrapperContext = useMemo(
 		() =>
-			buildEditorWrapperContext( attributes, formsData.siteFontFamily ),
-		[ attributes, formsData.siteFontFamily ]
+			buildEditorWrapperContext(
+				attributes,
+				formsData.siteFontFamily,
+				activeDevice
+			),
+		[ attributes, formsData.siteFontFamily, activeDevice ]
 	);
 
 	const blockProps = useBlockProps( {
@@ -853,6 +1233,48 @@ export default function Edit( { attributes, setAttributes } ) {
 			? `admin.php?page=wpcf7&post=${ formId }&action=edit`
 			: 'admin.php?page=wpcf7-new';
 
+	const widthAttrKey =
+		activeDevice === 'Tablet'
+			? 'widthTablet'
+			: activeDevice === 'Mobile'
+			? 'widthMobile'
+			: 'widthDesktop';
+
+	const currentDeviceWidth =
+		typeof attributes[ widthAttrKey ] === 'number'
+			? attributes[ widthAttrKey ]
+			: 100;
+
+	const effectiveCols = resolveEffectiveColumns( attributes );
+	const currentDeviceCols = effectiveCols[ activeDevice ];
+
+	const handleColumnsChange = ( nextVal ) => {
+		const updated = {
+			formColumns: '',
+			columnsDesktop: effectiveCols.Desktop,
+			columnsTablet: effectiveCols.Tablet,
+			columnsMobile: effectiveCols.Mobile,
+		};
+
+		if ( activeDevice === 'Tablet' ) {
+			updated.columnsTablet = nextVal;
+		} else if ( activeDevice === 'Mobile' ) {
+			updated.columnsMobile = nextVal;
+		} else {
+			updated.columnsDesktop = nextVal;
+		}
+
+		setAttributes( updated );
+	};
+
+	const resetContainerEffects = () =>
+		setAttributes( {
+			boxHoverBorderColor: '',
+			boxShadow: 'none',
+			boxHoverShadow: 'none',
+			boxShadowColor: '',
+		} );
+
 	const resetLabelSection = () =>
 		setAttributes( {
 			labelFontFamily: '',
@@ -879,10 +1301,13 @@ export default function Edit( { attributes, setAttributes } ) {
 			inputPlaceholderColor: '',
 			inputBgColor: '',
 			inputBorderColor: '',
+			inputHoverBgColor: '',
+			inputHoverBorderColor: '',
 			inputBorderWidth: -1,
 			inputBorderRadius: -1,
 			inputPaddingY: -1,
 			inputPaddingX: -1,
+			inputShadow: 'none',
 			inputFocusTextColor: '',
 			inputFocusBgColor: '',
 			inputFocusBorderColor: '',
@@ -902,6 +1327,7 @@ export default function Edit( { attributes, setAttributes } ) {
 			buttonLineHeight: '',
 			buttonLetterSpacing: '',
 			buttonTransform: '',
+			buttonTopSpacing: -1,
 			buttonWidthMode: 'auto',
 			buttonMinWidth: -1,
 			buttonAlign: 'left',
@@ -915,6 +1341,10 @@ export default function Edit( { attributes, setAttributes } ) {
 			buttonBorderRadius: -1,
 			buttonPaddingY: -1,
 			buttonPaddingX: -1,
+			buttonShadow: 'none',
+			buttonHoverShadow: 'none',
+			buttonShadowColor: '',
+			buttonHoverLift: false,
 		} );
 
 	const resetNoticeSection = () =>
@@ -1003,9 +1433,56 @@ export default function Edit( { attributes, setAttributes } ) {
 
 					<hr className="ef-divider" />
 
+					<DeviceHeader
+						label={ __(
+							'Container Width (%)',
+							'elementary-form'
+						) }
+						activeDevice={ activeDevice }
+						onSelectDevice={ handleSelectDevice }
+					/>
+					<RangeControl
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __(
+							'Container Width (%)',
+							'elementary-form'
+						) }
+						hideLabelFromVision={ true }
+						value={ currentDeviceWidth }
+						min={ 20 }
+						max={ 100 }
+						step={ 1 }
+						allowReset={ true }
+						resetFallbackValue={ 100 }
+						onChange={ ( next ) =>
+							setAttributes( {
+								[ widthAttrKey ]:
+									typeof next === 'number' ? next : 100,
+							} )
+						}
+					/>
+					<p className="ef-summary-badge">
+						{ sprintf(
+							/* translators: 1: Desktop width %, 2: Tablet width %, 3: Mobile width %. */
+							__(
+								'D: %1$d%% · T: %2$d%% · M: %3$d%%',
+								'elementary-form'
+							),
+							widthDesktop ?? 100,
+							widthTablet ?? 100,
+							widthMobile ?? 100
+						) }
+					</p>
+
+					<DeviceHeader
+						label={ __( 'Field Columns', 'elementary-form' ) }
+						activeDevice={ activeDevice }
+						onSelectDevice={ handleSelectDevice }
+					/>
 					<SegmentedSwitch
-						label={ __( 'Desktop Field Columns', 'elementary-form' ) }
-						value={ formColumns }
+						label=""
+						value={ currentDeviceCols }
 						options={ [
 							{
 								label: __( '1 Column', 'elementary-form' ),
@@ -1019,13 +1496,28 @@ export default function Edit( { attributes, setAttributes } ) {
 								value: '2',
 							},
 						] }
-						onChange={ ( val ) =>
-							setAttributes( { formColumns: val } )
-						}
+						onChange={ handleColumnsChange }
 					/>
+					<p className="ef-summary-badge">
+						{ sprintf(
+							/* translators: 1: Desktop columns, 2: Tablet columns, 3: Mobile columns. */
+							__(
+								'D: %1$s Col · T: %2$s Col · M: %3$s Col',
+								'elementary-form'
+							),
+							effectiveCols.Desktop,
+							effectiveCols.Tablet,
+							effectiveCols.Mobile
+						) }
+					</p>
+
+					<hr className="ef-divider" />
 
 					<OptionalRangeControl
-						label={ __( 'Vertical Row Gap (px)', 'elementary-form' ) }
+						label={ __(
+							'Vertical Row Gap (px)',
+							'elementary-form'
+						) }
 						value={ fieldGap }
 						defaultDisplay={ 18 }
 						min={ 0 }
@@ -1049,9 +1541,37 @@ export default function Edit( { attributes, setAttributes } ) {
 						}
 					/>
 
+					<OptionalRangeControl
+						label={ __(
+							'Captcha / Turnstile Top Spacing (px)',
+							'elementary-form'
+						) }
+						value={ captchaTopSpacing }
+						defaultDisplay={ 18 }
+						min={ 0 }
+						max={ 64 }
+						onChange={ ( val ) =>
+							setAttributes( { captchaTopSpacing: val } )
+						}
+					/>
+
+					<OptionalRangeControl
+						label={ __(
+							'Submit Button Top Spacing (px)',
+							'elementary-form'
+						) }
+						value={ buttonTopSpacing }
+						defaultDisplay={ 18 }
+						min={ 0 }
+						max={ 64 }
+						onChange={ ( val ) =>
+							setAttributes( { buttonTopSpacing: val } )
+						}
+					/>
+
 					<p className="ef-help-note">
 						{ __(
-							'Tip: You can also wrap specific fields in CF7 using .ef-row, .ef-col-2, .ef-col-3, or .ef-col-full classes.',
+							'Tip: Wrap specific fields in CF7 using .ef-row, .ef-col-2, .ef-col-3, or .ef-col-full classes.',
 							'elementary-form'
 						) }
 					</p>
@@ -1059,6 +1579,95 @@ export default function Edit( { attributes, setAttributes } ) {
 			</InspectorControls>
 
 			<InspectorControls group="styles">
+				<PanelBody
+					title={ __(
+						'Container Shadow & Hover',
+						'elementary-form'
+					) }
+					initialOpen={ false }
+				>
+					<div className="ef-grid-2">
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __(
+								'Shadow (Normal)',
+								'elementary-form'
+							) }
+							value={ boxShadow }
+							options={ BOX_SHADOW_OPTIONS }
+							onChange={ ( val ) =>
+								setAttributes( { boxShadow: val } )
+							}
+						/>
+
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __(
+								'Shadow (Hover)',
+								'elementary-form'
+							) }
+							value={ boxHoverShadow }
+							options={ BOX_SHADOW_OPTIONS }
+							onChange={ ( val ) =>
+								setAttributes( { boxHoverShadow: val } )
+							}
+						/>
+					</div>
+
+					<div
+						className="ef-color-card"
+						style={ { marginTop: '12px' } }
+					>
+						<ColorRow
+							label={ __(
+								'Container Hover Border',
+								'elementary-form'
+							) }
+							value={ boxHoverBorderColor }
+							fallbackHint="#6366f1"
+							colors={ colorPalettes }
+							onChange={ ( val ) =>
+								setAttributes( { boxHoverBorderColor: val } )
+							}
+						/>
+						<ColorRow
+							label={ __(
+								'Container Shadow Color',
+								'elementary-form'
+							) }
+							value={ boxShadowColor }
+							fallbackHint="rgba(15, 23, 42, 0.14)"
+							colors={ colorPalettes }
+							onChange={ ( val ) =>
+								setAttributes( { boxShadowColor: val } )
+							}
+						/>
+					</div>
+
+					<p className="ef-help-note">
+						{ __(
+							'Set base outer border width, radius, and padding in the core Border & Dimensions panels below.',
+							'elementary-form'
+						) }
+					</p>
+
+					<div className="ef-section-reset">
+						<Button
+							variant="tertiary"
+							size="small"
+							isDestructive={ true }
+							onClick={ resetContainerEffects }
+						>
+							{ __(
+								'Reset Container Effects',
+								'elementary-form'
+							) }
+						</Button>
+					</div>
+				</PanelBody>
+
 				<PanelBody
 					title={ __( 'Field Labels', 'elementary-form' ) }
 					initialOpen={ true }
@@ -1105,7 +1714,10 @@ export default function Edit( { attributes, setAttributes } ) {
 
 					<div className="ef-color-card">
 						<ColorRow
-							label={ __( 'Label Text Color', 'elementary-form' ) }
+							label={ __(
+								'Label Text Color',
+								'elementary-form'
+							) }
 							value={ labelColor }
 							fallbackHint="#1f2937"
 							colors={ colorPalettes }
@@ -1197,6 +1809,10 @@ export default function Edit( { attributes, setAttributes } ) {
 								value: 'normal',
 							},
 							{
+								label: __( 'Hover', 'elementary-form' ),
+								value: 'hover',
+							},
+							{
 								label: __( 'Focus', 'elementary-form' ),
 								value: 'focus',
 							},
@@ -1205,7 +1821,7 @@ export default function Edit( { attributes, setAttributes } ) {
 					/>
 
 					<div className="ef-color-card">
-						{ inputColorTab === 'normal' ? (
+						{ inputColorTab === 'normal' && (
 							<>
 								<ColorRow
 									label={ __(
@@ -1286,7 +1902,42 @@ export default function Edit( { attributes, setAttributes } ) {
 									}
 								/>
 							</>
-						) : (
+						) }
+
+						{ inputColorTab === 'hover' && (
+							<>
+								<ColorRow
+									label={ __(
+										'Hover Border',
+										'elementary-form'
+									) }
+									value={ inputHoverBorderColor }
+									fallbackHint="#6b7280"
+									colors={ colorPalettes }
+									onChange={ ( val ) =>
+										setAttributes( {
+											inputHoverBorderColor: val,
+										} )
+									}
+								/>
+								<ColorRow
+									label={ __(
+										'Hover Background',
+										'elementary-form'
+									) }
+									value={ inputHoverBgColor }
+									fallbackHint="#ffffff"
+									colors={ colorPalettes }
+									onChange={ ( val ) =>
+										setAttributes( {
+											inputHoverBgColor: val,
+										} )
+									}
+								/>
+							</>
+						) }
+
+						{ inputColorTab === 'focus' && (
 							<>
 								<ColorRow
 									label={ __(
@@ -1347,6 +1998,17 @@ export default function Edit( { attributes, setAttributes } ) {
 							</>
 						) }
 					</div>
+
+					<SelectControl
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __( 'Input Box Shadow', 'elementary-form' ) }
+						value={ inputShadow }
+						options={ INPUT_SHADOW_OPTIONS }
+						onChange={ ( val ) =>
+							setAttributes( { inputShadow: val } )
+						}
+					/>
 
 					<OptionalRangeControl
 						label={ __( 'Border Width (px)', 'elementary-form' ) }
@@ -1591,6 +2253,79 @@ export default function Edit( { attributes, setAttributes } ) {
 							</>
 						) }
 					</div>
+
+					<div
+						className="ef-grid-2"
+						style={ { marginBottom: '12px' } }
+					>
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __(
+								'Shadow (Normal)',
+								'elementary-form'
+							) }
+							value={ buttonShadow }
+							options={ BUTTON_SHADOW_OPTIONS }
+							onChange={ ( val ) =>
+								setAttributes( { buttonShadow: val } )
+							}
+						/>
+
+						<SelectControl
+							__next40pxDefaultSize
+							__nextHasNoMarginBottom
+							label={ __( 'Shadow (Hover)', 'elementary-form' ) }
+							value={ buttonHoverShadow }
+							options={ BUTTON_SHADOW_OPTIONS }
+							onChange={ ( val ) =>
+								setAttributes( { buttonHoverShadow: val } )
+							}
+						/>
+					</div>
+
+					<div className="ef-color-card">
+						<ColorRow
+							label={ __(
+								'Button Shadow Color',
+								'elementary-form'
+							) }
+							value={ buttonShadowColor }
+							fallbackHint="rgba(15, 23, 42, 0.22)"
+							colors={ colorPalettes }
+							onChange={ ( val ) =>
+								setAttributes( { buttonShadowColor: val } )
+							}
+						/>
+					</div>
+
+					<div style={ { marginBottom: '14px' } }>
+						<ToggleControl
+							__nextHasNoMarginBottom
+							label={ __(
+								'Hover Lift Effect (-2px)',
+								'elementary-form'
+							) }
+							checked={ Boolean( buttonHoverLift ) }
+							onChange={ ( val ) =>
+								setAttributes( { buttonHoverLift: val } )
+							}
+						/>
+					</div>
+
+					<OptionalRangeControl
+						label={ __(
+							'Submit Button Top Spacing (px)',
+							'elementary-form'
+						) }
+						value={ buttonTopSpacing }
+						defaultDisplay={ 18 }
+						min={ 0 }
+						max={ 64 }
+						onChange={ ( val ) =>
+							setAttributes( { buttonTopSpacing: val } )
+						}
+					/>
 
 					<SegmentedSwitch
 						label={ __( 'Button Width', 'elementary-form' ) }
