@@ -1,0 +1,173 @@
+/**
+ * Elementary Form — Gutenberg Inspector & Canvas Setup Card Styles
+ */
+
+.ef-setup-card {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 12px;
+	padding: 24px;
+	border: 1px dashed #cbd5e1;
+	border-radius: 10px;
+	background-color: #f8fafc;
+	color: #1e293b;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+.ef-setup-card__title {
+	font-size: 15px;
+	font-weight: 600;
+	color: #0f172a;
+}
+
+.ef-setup-card__desc {
+	margin: 0;
+	font-size: 13.5px;
+	line-height: 1.5;
+	color: #475569;
+}
+
+.ef-setup-card__select {
+	width: 100%;
+	max-width: 360px;
+}
+
+.ef-setup-card__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+/* Inspector Sidebar Controls */
+.ef-inline-actions {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	margin-top: 10px;
+	margin-bottom: 4px;
+}
+
+.ef-divider {
+	border: 0;
+	border-top: 1px solid #e5e7eb;
+	margin: 16px 0;
+}
+
+.ef-help-note {
+	margin: 8px 0 0;
+	font-size: 12px;
+	line-height: 1.45;
+	color: #6b7280;
+}
+
+.ef-typo-box {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin-bottom: 16px;
+	padding-bottom: 14px;
+	border-bottom: 1px solid #f1f5f9;
+}
+
+.ef-grid-2 {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 10px;
+	align-items: end;
+}
+
+.ef-segmented-wrap {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	margin-bottom: 14px;
+}
+
+.ef-control-label {
+	display: block;
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1.4;
+	text-transform: uppercase;
+	color: #1e1e1e;
+}
+
+.ef-segmented-group {
+	display: flex;
+	width: 100%;
+	gap: 4px;
+}
+
+.ef-segmented-group > .components-button {
+	flex: 1 1 0;
+	justify-content: center;
+}
+
+.ef-color-card {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid #e2e8f0;
+	border-radius: 6px;
+	overflow: hidden;
+	margin-bottom: 16px;
+	background: #ffffff;
+}
+
+.ef-color-row + .ef-color-row {
+	border-top: 1px solid #f1f5f9;
+}
+
+.ef-color-row .components-dropdown {
+	display: block;
+	width: 100%;
+}
+
+.ef-color-row__btn {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	width: 100%;
+	padding: 9px 12px;
+	border: 0;
+	background: transparent;
+	cursor: pointer;
+	text-align: left;
+	font-size: 13px;
+	color: #1e293b;
+	transition: background-color 0.15s ease;
+}
+
+.ef-color-row__btn:hover {
+	background-color: #f8fafc;
+}
+
+.ef-color-row__label {
+	flex: 1;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.ef-color-row__badge {
+	font-size: 10px;
+	font-weight: 600;
+	padding: 1px 6px;
+	border-radius: 999px;
+	background: #f1f5f9;
+	color: #475569;
+}
+
+.ef-color-popover {
+	padding: 12px;
+	min-width: 240px;
+}
+
+.ef-section-reset {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid #f1f5f9;
+}

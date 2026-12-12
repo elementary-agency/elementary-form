@@ -1,0 +1,18 @@
+{
+	"name": "elementary-form",
+	"version": "1.0.0",
+	"description": "Lightweight, FSE-native visual form styler block for Contact Form 7 with full Font Library typography and theme palette integration.",
+	"author": "Elementary Agency",
+	"license": "GPL-2.0-or-later",
+	"private": true,
+	"scripts": {
+		"start": "wp-scripts start",
+		"build": "wp-scripts build",
+		"lint:js": "wp-scripts lint-js",
+		"lint:css": "wp-scripts lint-style",
+		"package": "npm run build && rm -rf dist elementary-form.zip && mkdir -p dist/elementary-form && cp elementary-form.php readme.txt LICENSE dist/elementary-form/ && cp -R build dist/elementary-form/ && (cd dist && zip -rq ../elementary-form.zip elementary-form -x '*.DS_Store') && rm -rf dist"
+	},
+	"devDependencies": {
+		"@wordpress/scripts": "^30.7.0"
+	}
+}
