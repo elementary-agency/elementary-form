@@ -1,9 +1,9 @@
 /**
- * Elementary Form — Control-First FSE Stylesheet (v1.1.0)
+ * Elementary Form — Control-First FSE Stylesheet (v1.1.1)
  *
  * Fixed Breakpoints: Desktop (1025px+), Tablet (768px-1024px), Mobile (0-767px).
  * Includes Spectra/Elementary Gallery percentage container scaling, per-device multi-column grid,
- * Cloudflare Turnstile / HTML5 <p>-split cleanup, shadows, and border hover transitions.
+ * Cloudflare Turnstile / HTML5 <p>-split cleanup, shadows, border hover, and invalid border specificity fix.
  */
 
 .wp-block-elementary-form.ef-wrapper,
@@ -286,7 +286,7 @@
    5. Textual Inputs, Select & Textarea (Normal, Hover, Focus & Shadows)
    ========================================================================== */
 .wp-block-elementary-form.ef-wrapper .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
 ) {
@@ -330,24 +330,26 @@
 	opacity: 1;
 }
 
+/* Full-width, vertically user-resizable textarea overriding CF7's tall rows="10" intrinsic height */
 .wp-block-elementary-form.ef-wrapper .wpcf7-form textarea {
-	min-height: var(--ef-textarea-min-h, 130px);
+	height: var(--ef-textarea-min-h, 140px);
+	min-height: min(80px, var(--ef-textarea-min-h, 140px));
 	resize: vertical;
 }
 
 /* Input Hover State */
 .wp-block-elementary-form.ef-wrapper .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
-):hover:not(:focus):not(.wpcf7-not-valid) {
+):hover:where(:not(:focus):not(.wpcf7-not-valid)) {
 	background-color: var(--ef-input-hover-bg, var(--ef-input-bg, #ffffff));
 	border-color: var(--ef-input-hover-border, var(--ef-input-border-color, #d1d5db));
 }
 
 /* Input Focus State */
 .wp-block-elementary-form.ef-wrapper .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
 ):focus {
@@ -362,7 +364,7 @@
 
 /* Block Style Variation: Underline */
 .wp-block-elementary-form.ef-wrapper.is-style-underline .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
 ) {
@@ -382,16 +384,16 @@
 }
 
 .wp-block-elementary-form.ef-wrapper.is-style-underline .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
-):hover:not(:focus):not(.wpcf7-not-valid) {
+):hover:where(:not(:focus):not(.wpcf7-not-valid)) {
 	background-color: var(--ef-input-hover-bg, var(--ef-input-bg, transparent));
 	border-bottom-color: var(--ef-input-hover-border, var(--ef-input-border-color, #9ca3af));
 }
 
 .wp-block-elementary-form.ef-wrapper.is-style-underline .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
 ):focus {
@@ -402,7 +404,7 @@
 
 /* Block Style Variation: Soft Filled */
 .wp-block-elementary-form.ef-wrapper.is-style-soft-filled .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
 ) {
@@ -413,16 +415,16 @@
 }
 
 .wp-block-elementary-form.ef-wrapper.is-style-soft-filled .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
-):hover:not(:focus):not(.wpcf7-not-valid) {
+):hover:where(:not(:focus):not(.wpcf7-not-valid)) {
 	background-color: var(--ef-input-hover-bg, var(--ef-input-bg, #f3f4f6));
 	border-color: var(--ef-input-hover-border, var(--ef-input-border-color, transparent));
 }
 
 .wp-block-elementary-form.ef-wrapper.is-style-soft-filled .wpcf7-form :is(
-	input:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+	input:where(:not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"])),
 	select,
 	textarea
 ):focus {
@@ -487,7 +489,7 @@
 	margin: 0 0 0 12px;
 }
 
-/* Dedicated Submit Top Spacing override (works both wrapped in <p> and ejected by Turnstile) */
+/* Dedicated Submit Top Spacing override */
 .wp-block-elementary-form.ef-wrapper.ef-has-btn-mt .wpcf7-form > :is(
 	input.wpcf7-submit,
 	button.wpcf7-submit,
@@ -621,12 +623,20 @@
 /* ==========================================================================
    8. Validation Field Tips & Bottom Response Notices
    ========================================================================== */
-.wp-block-elementary-form.ef-wrapper .wpcf7-form :is(
+.wp-block-elementary-form.ef-wrapper:not(.is-style-underline) .wpcf7-form :is(
 	input.wpcf7-not-valid,
 	select.wpcf7-not-valid,
 	textarea.wpcf7-not-valid
 ) {
 	border-color: var(--ef-invalid-border, #dc2626);
+}
+
+.wp-block-elementary-form.ef-wrapper.is-style-underline .wpcf7-form :is(
+	input.wpcf7-not-valid,
+	select.wpcf7-not-valid,
+	textarea.wpcf7-not-valid
+) {
+	border-bottom-color: var(--ef-invalid-border, #dc2626);
 }
 
 .wp-block-elementary-form.ef-wrapper .wpcf7-form .wpcf7-not-valid-tip {
@@ -643,6 +653,8 @@
 }
 
 .wp-block-elementary-form.ef-wrapper .wpcf7-form .wpcf7-response-output {
+	display: block;
+	width: 100%;
 	margin: 4px 0 0;
 	padding: var(--ef-notice-py, 13px) var(--ef-notice-px, 16px);
 	border-style: solid;
@@ -655,6 +667,7 @@
 	line-height: 1.5;
 	letter-spacing: normal;
 	text-transform: none;
+	overflow-wrap: break-word;
 }
 
 .wp-block-elementary-form.ef-wrapper .wpcf7-form.init .wpcf7-response-output,

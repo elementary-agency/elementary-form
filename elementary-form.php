@@ -3,7 +3,7 @@
  * Plugin Name:       Elementary Form – Visual Form Styler for FSE
  * Plugin URI:        https://github.com/elementary-agency/elementary-form
  * Description:       Lightweight, FSE-native visual form styler block for Contact Form 7 with full Font Library typography, responsive container widths, shadows, and complete submit button control.
- * Version:           1.1.0
+ * Version:           1.1.1
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            Elementary Agency
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'ELEMENTARY_FORM_VERSION' ) ) {
-	define( 'ELEMENTARY_FORM_VERSION', '1.1.0' );
+	define( 'ELEMENTARY_FORM_VERSION', '1.1.1' );
 }
 
 if ( ! function_exists( 'elementary_form_is_cf7_active' ) ) {

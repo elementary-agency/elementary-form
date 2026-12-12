@@ -4,11 +4,11 @@ Tags: form, contact-form-7, cf7, fse, gutenberg
 Requires at least: 6.4
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Lightweight, FSE-native visual form styler block for Contact Form 7 with Font Library typography, responsive container widths, shadows and full button control.
+FSE-native visual form styler block for Contact Form 7 with Font Library typography, responsive widths, shadows, and full button control.
 
 == Description ==
 
@@ -45,6 +45,10 @@ https://github.com/elementary-agency/elementary-form
 4. Insert the **Elementary Form** block inside the Block Editor or Site Editor (`Appearance > Editor`), choose a form, and customize its layout, typography, and colors.
 
 == Changelog ==
+
+= 1.1.1 =
+* Fixed invalid field border specificity across Soft Filled and Underline block style variations.
+* Improved default textarea starting height while preserving full width and vertical drag-resizing.
 
 = 1.1.0 =
 * Added responsive percentage Container Width (`20%–100%`, default `100%`) across Desktop, Tablet, and Mobile synced with Gutenberg's device preview switcher.

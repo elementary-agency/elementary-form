@@ -2076,11 +2076,11 @@ export default function Edit( { attributes, setAttributes } ) {
 
 					<OptionalRangeControl
 						label={ __(
-							'Textarea Min Height (px)',
+							'Textarea Height (px)',
 							'elementary-form'
 						) }
 						value={ textareaMinHeight }
-						defaultDisplay={ 130 }
+						defaultDisplay={ 140 }
 						min={ 60 }
 						max={ 500 }
 						step={ 5 }
