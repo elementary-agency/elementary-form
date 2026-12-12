@@ -4,8 +4,9 @@
  * Plugin URI:        https://github.com/elementary-agency/elementary-form
  * Description:       Lightweight, FSE-native visual form styler block for Contact Form 7 with full Font Library typography, responsive container widths, shadows, and complete submit button control.
  * Version:           1.1.1
- * Requires at least: 6.4
+ * Requires at least: 6.5
  * Requires PHP:      7.4
+ * Requires Plugins:  contact-form-7
  * Author:            Elementary Agency
  * Author URI:        https://elementary.com.tr
  * License:           GPL-2.0-or-later

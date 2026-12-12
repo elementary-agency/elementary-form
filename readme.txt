@@ -1,7 +1,7 @@
 === Elementary Form – Visual Form Styler for FSE ===
 Contributors: elementaryagency
 Tags: form, contact-form-7, cf7, fse, gutenberg
-Requires at least: 6.4
+Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
 Stable tag: 1.1.1
@@ -29,8 +29,10 @@ Unlike passive wrappers that break under aggressive theme resets or leak `<label
 
 = Requirements =
 
-* WordPress 6.4 or newer
+* WordPress 6.5 or newer
 * [Contact Form 7](https://wordpress.org/plugins/contact-form-7/) installed and activated
+
+Elementary Form is an independent third-party plugin and is not affiliated with or endorsed by Contact Form 7.
 
 = Source Code & Development =
 

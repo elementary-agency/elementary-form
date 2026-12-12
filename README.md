@@ -5,7 +5,7 @@ Lightweight, FSE-native WordPress Gutenberg block plugin for visually styling **
 * **Plugin URI:** https://github.com/elementary-agency/elementary-form
 * **Author:** Elementary Agency (https://elementary.com.tr)
 * **License:** GPL-2.0-or-later
-* **Requires WordPress:** 6.4+ | **Tested up to:** 7.2 | **Requires PHP:** 7.4+
+* **Requires WordPress:** 6.5+ | **Requires Plugins:** `contact-form-7` | **Tested up to:** 7.2 | **Requires PHP:** 7.4+
 * **Block:** `elementary/form` (`Elementary Form`)
 
 ## Key Features
