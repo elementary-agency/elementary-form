@@ -4,13 +4,17 @@ Tags: form, contact-form-7, cf7, fse, gutenberg
 Requires at least: 6.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.1.1
+Stable tag: 1.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 FSE-native visual form styler block for Contact Form 7 with Font Library typography, responsive widths, shadows, and full button control.
 
 == Description ==
+
+**IMPORTANT — Discontinued & Moved to Elementary Blocks:** Standalone development of **Elementary Form** has ended. Active development continues in **[Elementary Blocks](https://wordpress.org/plugins/elementary-blocks/)** ([GitHub Repository](https://github.com/elementary-agency/elementary-blocks)).
+
+To migrate without losing existing form styles, deactivate Elementary Form first, then install and activate Elementary Blocks — your existing elementary/form blocks are recognized automatically.
 
 **Elementary Form** is a lightweight, control-first Gutenberg block built natively for WordPress Full Site Editing (FSE) and modern block themes. It lets you visually style **Contact Form 7** forms directly inside the Block Editor and Site Editor—without writing custom CSS or loading external frontend JavaScript.
 
@@ -48,6 +52,10 @@ https://github.com/elementary-agency/elementary-form
 
 == Changelog ==
 
+= 1.1.2 =
+* Discontinued standalone plugin: active development has moved to Elementary Blocks (https://wordpress.org/plugins/elementary-blocks/).
+* Added migration guidance and Plugins screen notice directing users to Elementary Blocks (https://github.com/elementary-agency/elementary-blocks).
+
 = 1.1.1 =
 * Fixed invalid field border specificity across Soft Filled and Underline block style variations.
 * Improved default textarea starting height while preserving full width and vertical drag-resizing.
@@ -60,3 +68,8 @@ https://github.com/elementary-agency/elementary-form
 
 = 1.0.0 =
 * Initial release with full WP Font Library typography, multi-origin FSE color palettes, live Normal/Error/Success state simulator, 3 block style variations, and 100% editable submit button controls.
+
+== Upgrade Notice ==
+
+= 1.1.2 =
+Standalone development has ended. Active development continues as Elementary Blocks (https://wordpress.org/plugins/elementary-blocks/).

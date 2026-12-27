@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       Elementary Form – Visual Form Styler for FSE
  * Plugin URI:        https://github.com/elementary-agency/elementary-form
- * Description:       Lightweight, FSE-native visual form styler block for Contact Form 7 with full Font Library typography, responsive container widths, shadows, and complete submit button control.
- * Version:           1.1.1
+ * Description:       [Discontinued — Moved to Elementary Blocks] Lightweight, FSE-native visual form styler block for Contact Form 7 with full Font Library typography, responsive container widths, shadows, and complete submit button control.
+ * Version:           1.1.2
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Requires Plugins:  contact-form-7
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 if ( ! defined( 'ELEMENTARY_FORM_VERSION' ) ) {
-	define( 'ELEMENTARY_FORM_VERSION', '1.1.1' );
+	define( 'ELEMENTARY_FORM_VERSION', '1.1.2' );
 }
 
 if ( ! function_exists( 'elementary_form_is_cf7_active' ) ) {
@@ -869,3 +869,31 @@ if ( ! function_exists( 'elementary_form_register_rest_routes' ) ) {
 	}
 }
 add_action( 'rest_api_init', 'elementary_form_register_rest_routes' );
+
+/**
+ * Displays a deprecation notice on the Plugins screen directing administrators to Elementary Blocks.
+ */
+if ( ! function_exists( 'elementary_form_deprecation_admin_notice' ) ) {
+	function elementary_form_deprecation_admin_notice() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen || 'plugins' !== $screen->id || ! current_user_can( 'install_plugins' ) ) {
+			return;
+		}
+
+		$install_url = admin_url( 'plugin-install.php?s=Elementary+Blocks&tab=search&type=term' );
+		?>
+		<div class="notice notice-warning is-dismissible">
+			<p>
+				<strong><?php echo esc_html( 'Elementary Form' ); ?>:</strong>
+				<?php echo esc_html__( 'Standalone development of this plugin has ended and continues as Elementary Blocks.', 'elementary-form' ); ?>
+				<a href="<?php echo esc_url( $install_url ); ?>"><?php echo esc_html__( 'Install Elementary Blocks', 'elementary-form' ); ?></a>
+				|
+				<a href="<?php echo esc_url( 'https://wordpress.org/plugins/elementary-blocks/' ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'WordPress.org', 'elementary-form' ); ?></a>
+				|
+				<a href="<?php echo esc_url( 'https://github.com/elementary-agency/elementary-blocks' ); ?>" target="_blank" rel="noopener noreferrer"><?php echo esc_html__( 'GitHub', 'elementary-form' ); ?></a>
+			</p>
+		</div>
+		<?php
+	}
+}
+add_action( 'admin_notices', 'elementary_form_deprecation_admin_notice' );

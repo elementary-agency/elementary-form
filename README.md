@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **Obsolete — Continued as Elementary Blocks:** Standalone development of **Elementary Form** has ended. Active development continues in **[Elementary Blocks](https://wordpress.org/plugins/elementary-blocks/)**.
+> - **WordPress.org:** https://wordpress.org/plugins/elementary-blocks/
+> - **GitHub:** https://github.com/elementary-agency/elementary-blocks (`https://github.com/elementary-agency/elementary-blocks.git`)
+
 # Elementary Form – Visual Form Styler for FSE
 
 Lightweight, FSE-native WordPress Gutenberg block plugin for visually styling **Contact Form 7** forms with full **WordPress Font Library** typography, multi-origin theme color palettes, and 100% editable submit button controls.
